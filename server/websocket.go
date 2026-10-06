@@ -240,6 +240,10 @@ func postV2RequestContext(ctx context.Context, payload []byte) (*v2.Response, er
 	if compressed {
 		req.Header.Set("Content-Encoding", "gzip")
 	}
+	if flags.CFAccessClientID != "" && flags.CFAccessClientSecret != "" {
+		req.Header.Set("CF-Access-Client-Id", flags.CFAccessClientID)
+		req.Header.Set("CF-Access-Client-Secret", flags.CFAccessClientSecret)
+	}
 	client := dnsresolver.GetHTTPClientWithPreference(35*time.Second, flags.PreferIPVersion)
 	resp, err := client.Do(req)
 	if err != nil {
@@ -344,7 +348,9 @@ func markV2EventSeen(id string) bool {
 func connectWebSocket(websocketEndpoint string) (*ws.SafeConn, error) {
 	dialer := newWSDialer()
 
-	conn, resp, err := dialer.Dial(websocketEndpoint, nil)
+	headers := newWSHeaders()
+
+	conn, resp, err := dialer.Dial(websocketEndpoint, headers)
 	if err != nil {
 		if resp != nil && resp.StatusCode != 101 {
 			return nil, &httpStatusError{StatusCode: resp.StatusCode, Status: resp.Status}
@@ -523,7 +529,8 @@ func establishTerminalConnectionWithRetention(token, id, endpoint string, shellI
 	established := false
 	for time.Now().Before(deadline) {
 		dialer := newWSDialer()
-		conn, resp, err := dialer.Dial(endpoint, nil)
+		headers := newWSHeaders()
+		conn, resp, err := dialer.Dial(endpoint, headers)
 		if resp != nil && resp.Body != nil {
 			_ = resp.Body.Close()
 		}
@@ -617,4 +624,19 @@ func newWSDialer() *websocket.Dialer {
 		d.TLSClientConfig = &tls.Config{InsecureSkipVerify: true}
 	}
 	return d
+}
+
+// setCFHeaders 给 HTTP 请求头加上 Cloudflare Access 认证头（未配置时不做任何事）
+func setCFHeaders(h http.Header) {
+	if flags.CFAccessClientID != "" && flags.CFAccessClientSecret != "" {
+		h.Set("CF-Access-Client-Id", flags.CFAccessClientID)
+		h.Set("CF-Access-Client-Secret", flags.CFAccessClientSecret)
+	}
+}
+
+// newWSHeaders 统一构造 WS 请求头（含 Cloudflare Access 头）
+func newWSHeaders() http.Header {
+	headers := http.Header{}
+	setCFHeaders(headers)
+	return headers
 }

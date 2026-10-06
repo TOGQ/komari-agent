@@ -180,6 +180,8 @@ func init() {
 	RootCmd.PersistentFlags().StringVar(&flags.DiskTotal, "disk-total", "", "Report this fixed disk total (e.g. 1G, 512M; K/M/G/T are 1024-based) and compute used space by scanning files instead of statfs. For btrfs quotas / container storage where statfs reports the whole pool")
 	RootCmd.PersistentFlags().BoolVar(&flags.DisableBtrfsQuota, "disable-btrfs-quota", false, "Disable automatic detection of btrfs qgroup quotas (use plain statfs for disk total/used)")
 	RootCmd.PersistentFlags().IntVar(&flags.MonthRotate, "month-rotate", 0, "Month reset for network statistics (0 to disable)")
+	RootCmd.PersistentFlags().StringVar(&flags.CFAccessClientID, "cf-access-client-id", "", "Cloudflare Access Client ID")
+	RootCmd.PersistentFlags().StringVar(&flags.CFAccessClientSecret, "cf-access-client-secret", "", "Cloudflare Access Client Secret")
 	RootCmd.PersistentFlags().BoolVar(&flags.MemoryIncludeCache, "memory-include-cache", false, "Include cache/buffer in memory usage")
 	RootCmd.PersistentFlags().BoolVar(&flags.CgroupCPU, "cgroup-cpu", false, "Report container-wide Linux cgroup CPU usage relative to the available CPU quota")
 	RootCmd.PersistentFlags().BoolVar(&flags.MemoryReportRawUsed, "memory-exclude-bcf", false, "Use \"raminfo.Used = v.Total - v.Free - v.Buffers - v.Cached\" calculation for memory usage")
